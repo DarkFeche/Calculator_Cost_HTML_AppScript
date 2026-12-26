@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Calculadora de Combustible</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f1f5f9;
+            color: #0f172a;
+            display: flex;
+            justify-content: center;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            margin: 0 0 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 12px 0 6px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        input:disabled {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            font-size: 0.9rem;
+        }
+
+        .check-row label {
+            margin: 0;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .error {
+            color: #dc2626;
+            font-size: 0.88rem;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .resultado {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            display: none;
+        }
+
+        .fila {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .destacado {
+            border-top: 1px solid #cbd5e1;
+            padding-top: 10px;
+            margin-top: 10px;
+            margin-bottom: 0;
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+
+        .nota {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <h1>Calculadora de gasto de combustible</h1>
+
+        <label for="precio">Precio gasolina E95 (€ / litro)</label>
+        <input id="precio" type="text" value="1.9" inputmode="decimal" placeholder="Ej: 1,90">
+        <div class="nota">Carga manual (API pública de Portugal no verificada en esta versión).</div>
+
+        <label for="consumo">Consumo del vehículo (L / 100 km)</label>
+        <input id="consumo" type="text" value="8" inputmode="decimal" placeholder="Ej: 7,5">
+
+        <label for="kilometros">Distancia total a recorrer (km)</label>
+        <input id="kilometros" type="text" inputmode="decimal" placeholder="Ej: 150">
+
+        <label for="peajes">Peajes (€ total del viaje)</label>
+        <input id="peajes" type="text" inputmode="decimal" placeholder="Ej: 4,40 (opcional)">
+
+        <div class="check-row">
+            <input id="voySolo" type="checkbox" checked onchange="alternarSolo()">
+            <label for="voySolo">Voy solo (sin acompañantes)</label>
+        </div>
+
+        <label for="acompanantes">Cantidad de acompañantes (sin contarte a vos)</label>
+        <input id="acompanantes" type="number" min="0" step="1" value="0" disabled>
+
+        <button type="button" onclick="calcularGasto()">Calcular gasto</button>
+
+        <div id="mensajeError" class="error"></div>
+
+        <section id="panelResultado" class="resultado">
+            <div class="fila"><span>Litros estimados</span><strong id="outLitros"></strong></div>
+            <div class="fila"><span>Costo combustible</span><strong id="outCombustible"></strong></div>
+            <div class="fila"><span>Peajes</span><strong id="outPeajes"></strong></div>
+            <div class="fila"><span>Costo total del viaje</span><strong id="outTotal"></strong></div>
+            <div class="fila"><span>Personas que dividen</span><strong id="outPersonas"></strong></div>
+            <div class="fila destacado"><span>Costo por persona</span><strong id="outPorPersona"></strong></div>
+        </section>
+    </main>
+
+    <script>
+        const formatoEuro = new Intl.NumberFormat('pt-PT', {
+            style: 'currency',
+            currency: 'EUR'
+        });
+
+        function leerDecimal(id) {
+            const crudo = document.getElementById(id).value.trim().replace(',', '.');
+            if (crudo === '') return NaN;
+            return Number(crudo);
+        }
+
+        function alternarSolo() {
+            const solo = document.getElementById('voySolo').checked;
+            const campoAcomp = document.getElementById('acompanantes');
+            if (solo) {
+                campoAcomp.value = '0';
+                campoAcomp.disabled = true;
+            } else {
+                campoAcomp.disabled = false;
+            }
+        }
+
+        function mostrarError(texto) {
+            const cajaError = document.getElementById('mensajeError');
+            document.getElementById('panelResultado').style.display = 'none';
+            cajaError.textContent = texto;
+            cajaError.style.display = 'block';
+        }
+
+        function calcularGasto() {
+            const precio = leerDecimal('precio');
+            const consumo = leerDecimal('consumo');
+            const km = leerDecimal('kilometros');
+            const peajesRaw = document.getElementById('peajes').value.trim();
+            const peajes = peajesRaw === '' ? 0 : leerDecimal('peajes');
+            const voySolo = document.getElementById('voySolo').checked;
+            const acompRaw = document.getElementById('acompanantes').value.trim();
+            const acompanantes = voySolo || acompRaw === '' ? 0 : Number(acompRaw);
+
+            if (!Number.isFinite(precio) || precio <= 0) {
+                return mostrarError('Ingresá un precio por litro válido mayor a 0.');
+            }
+            if (!Number.isFinite(consumo) || consumo <= 0) {
+                return mostrarError('Ingresá un consumo válido mayor a 0 (L/100 km).');
+            }
+            if (!Number.isFinite(km) || km <= 0) {
+                return mostrarError('Ingresá una distancia válida mayor a 0 km.');
+            }
+            if (!Number.isFinite(peajes) || peajes < 0) {
+                return mostrarError('Los peajes deben ser 0 o un monto positivo.');
+            }
+            if (!Number.isInteger(acompanantes) || acompanantes < 0) {
+                return mostrarError('La cantidad de acompañantes debe ser un número entero (0 o más).');
+            }
+
+            const litros = (km * consumo) / 100;
+            const costoCombustible = litros * precio;
+            const costoTotal = costoCombustible + peajes;
+            const personas = 1 + acompanantes;
+            const costoPorPersona = costoTotal / personas;
+
+            document.getElementById('mensajeError').style.display = 'none';
+            document.getElementById('outLitros').textContent = litros.toFixed(2) + ' L';
+            document.getElementById('outCombustible').textContent = formatoEuro.format(costoCombustible);
+            document.getElementById('outPeajes').textContent = formatoEuro.format(peajes);
+            document.getElementById('outTotal').textContent = formatoEuro.format(costoTotal);
+            document.getElementById('outPersonas').textContent = personas === 1 ? '1 (solo vos)' : personas + ' personas';
+            document.getElementById('outPorPersona').textContent = formatoEuro.format(costoPorPersona);
+            document.getElementById('panelResultado').style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
