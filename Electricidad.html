@@ -1,0 +1,74 @@
+<section id="panel-electricidad" class="card" role="tabpanel" aria-labelledby="tab-electricidad" hidden>
+    <h2 class="card-title">Gasto de electricidad</h2>
+
+    <form onsubmit="event.preventDefault(); calcularElectricidad();">
+        <div class="field">
+            <label for="precioKwh">Precio de la electricidad</label>
+            <div class="input-wrap">
+                <input id="precioKwh" class="has-suffix" type="text" inputmode="decimal" value="0,1599"
+                    placeholder="Ej: 0,1599">
+                <span class="input-suffix">€/kWh</span>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="consumoNominal">Consumo nominal del equipo</label>
+            <div class="power-row">
+                <input id="consumoNominal" type="text" inputmode="decimal" placeholder="Ej: 1500"
+                    oninput="actualizarConsumoHora()">
+                <div class="unit-toggle" role="group" aria-label="Unidad de potencia">
+                    <button id="btnUnidadW" class="unit-btn active" type="button" aria-pressed="true"
+                        onclick="seleccionarUnidad('W')">W</button>
+                    <button id="btnUnidadKW" class="unit-btn" type="button" aria-pressed="false"
+                        onclick="seleccionarUnidad('kW')">kW</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="computed-bar" aria-live="polite">
+            <span>Consumo por hora (automático)</span>
+            <strong id="outConsumoHora">— kWh/h</strong>
+        </div>
+
+        <div class="field">
+            <label for="horasDia">Tiempo de uso por día</label>
+            <div class="input-wrap">
+                <input id="horasDia" class="has-suffix" type="text" inputmode="decimal" value="6" placeholder="Ej: 6">
+                <span class="input-suffix">h/día</span>
+            </div>
+        </div>
+
+        <button class="btn-primary" type="submit">Calcular electricidad</button>
+    </form>
+
+    <div id="errorElectricidad" class="error-box" hidden></div>
+
+    <div id="resultadoElectricidad" class="results" hidden>
+        <div class="hero-metric">
+            <div>
+                <span class="metric-label">Costo por mes</span>
+                <span id="outMesSub" class="metric-sub"></span>
+            </div>
+            <strong id="outCostoMes" class="metric-value"></strong>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-label">Costo por hora</span>
+                <strong id="outCostoHora" class="metric-value"></strong>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Costo por 12 hs</span>
+                <strong id="outCosto12h" class="metric-value"></strong>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Costo por 24 hs</span>
+                <strong id="outCosto24h" class="metric-value"></strong>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Energía mensual</span>
+                <strong id="outKwhMes" class="metric-value"></strong>
+            </div>
+        </div>
+    </div>
+</section>

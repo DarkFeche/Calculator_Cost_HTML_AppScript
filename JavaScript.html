@@ -1,0 +1,159 @@
+<script>
+    const DIAS_MES = 30;
+    let unidadPotencia = 'W';
+
+    const formatoEuro = new Intl.NumberFormat('pt-PT', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    const formatoKwh = new Intl.NumberFormat('pt-PT', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
+    });
+
+    function leerDecimal(id) {
+        const crudo = document.getElementById(id).value.trim().replace(',', '.');
+        if (crudo === '') return NaN;
+        return Number(crudo);
+    }
+
+    function mostrarError(idError, idResultado, texto) {
+        document.getElementById(idResultado).hidden = true;
+        const caja = document.getElementById(idError);
+        caja.textContent = texto;
+        caja.hidden = false;
+    }
+
+    function limpiarError(idError) {
+        document.getElementById(idError).hidden = true;
+    }
+
+    /* Navegación SPA */
+    function cambiarTab(tab) {
+        const esCombustible = tab === 'combustible';
+
+        document.getElementById('tab-combustible').classList.toggle('active', esCombustible);
+        document.getElementById('tab-combustible').setAttribute('aria-selected', String(esCombustible));
+        document.getElementById('panel-combustible').hidden = !esCombustible;
+
+        document.getElementById('tab-electricidad').classList.toggle('active', !esCombustible);
+        document.getElementById('tab-electricidad').setAttribute('aria-selected', String(!esCombustible));
+        document.getElementById('panel-electricidad').hidden = esCombustible;
+    }
+
+    /* Lógica: Combustible */
+    function alternarSolo() {
+        const solo = document.getElementById('voySolo').checked;
+        const campoAcomp = document.getElementById('acompanantes');
+        if (solo) {
+            campoAcomp.value = '0';
+            campoAcomp.disabled = true;
+        } else {
+            campoAcomp.disabled = false;
+        }
+    }
+
+    function calcularCombustible() {
+        const precio = leerDecimal('precio');
+        const consumo = leerDecimal('consumo');
+        const km = leerDecimal('kilometros');
+        const peajesRaw = document.getElementById('peajes').value.trim();
+        const peajes = peajesRaw === '' ? 0 : leerDecimal('peajes');
+        const voySolo = document.getElementById('voySolo').checked;
+        const acompRaw = document.getElementById('acompanantes').value.trim();
+        const acompanantes = voySolo || acompRaw === '' ? 0 : Number(acompRaw);
+
+        if (!Number.isFinite(precio) || precio <= 0) {
+            return mostrarError('errorCombustible', 'resultadoCombustible', 'Ingresá un precio por litro mayor a 0.');
+        }
+        if (!Number.isFinite(consumo) || consumo <= 0) {
+            return mostrarError('errorCombustible', 'resultadoCombustible', 'Ingresá un consumo válido mayor a 0 (L/100 km).');
+        }
+        if (!Number.isFinite(km) || km <= 0) {
+            return mostrarError('errorCombustible', 'resultadoCombustible', 'Ingresá una distancia válida mayor a 0 km.');
+        }
+        if (!Number.isFinite(peajes) || peajes < 0) {
+            return mostrarError('errorCombustible', 'resultadoCombustible', 'Los peajes deben ser 0 o un monto positivo.');
+        }
+        if (!Number.isInteger(acompanantes) || acompanantes < 0) {
+            return mostrarError('errorCombustible', 'resultadoCombustible', 'Los acompañantes deben ser un número entero (0 o más).');
+        }
+
+        const litros = (km * consumo) / 100;
+        const costoCombustible = litros * precio;
+        const costoTotal = costoCombustible + peajes;
+        const personas = 1 + acompanantes;
+        const costoPorPersona = costoTotal / personas;
+
+        limpiarError('errorCombustible');
+        document.getElementById('outLitros').textContent = litros.toFixed(2).replace('.', ',') + ' L';
+        document.getElementById('outCombustible').textContent = formatoEuro.format(costoCombustible);
+        document.getElementById('outPeajes').textContent = formatoEuro.format(peajes);
+        document.getElementById('outTotal').textContent = formatoEuro.format(costoTotal);
+        document.getElementById('outPersonasSub').textContent = personas === 1 ? '1 persona (solo vos)' : personas + ' personas en total';
+        document.getElementById('outPorPersona').textContent = formatoEuro.format(costoPorPersona);
+        document.getElementById('resultadoCombustible').hidden = false;
+    }
+
+    /* Lógica: Electricidad */
+    function seleccionarUnidad(unidad) {
+        unidadPotencia = unidad;
+        const esW = unidad === 'W';
+
+        document.getElementById('btnUnidadW').classList.toggle('active', esW);
+        document.getElementById('btnUnidadW').setAttribute('aria-pressed', String(esW));
+        document.getElementById('btnUnidadKW').classList.toggle('active', !esW);
+        document.getElementById('btnUnidadKW').setAttribute('aria-pressed', String(!esW));
+
+        document.getElementById('consumoNominal').placeholder = esW ? 'Ej: 1500' : 'Ej: 1,5';
+        actualizarConsumoHora();
+    }
+
+    function obtenerConsumoKwhHora() {
+        const nominal = leerDecimal('consumoNominal');
+        if (!Number.isFinite(nominal) || nominal <= 0) return NaN;
+        return unidadPotencia === 'W' ? nominal / 1000 : nominal;
+    }
+
+    function actualizarConsumoHora() {
+        const kwhHora = obtenerConsumoKwhHora();
+        const salida = document.getElementById('outConsumoHora');
+        salida.textContent = Number.isFinite(kwhHora)
+            ? formatoKwh.format(kwhHora) + ' kWh/h'
+            : '— kWh/h';
+    }
+
+    function calcularElectricidad() {
+        const precioKwh = leerDecimal('precioKwh');
+        const kwhHora = obtenerConsumoKwhHora();
+        const horasDia = leerDecimal('horasDia');
+
+        if (!Number.isFinite(precioKwh) || precioKwh <= 0) {
+            return mostrarError('errorElectricidad', 'resultadoElectricidad', 'Ingresá un precio €/kWh válido mayor a 0.');
+        }
+        if (!Number.isFinite(kwhHora) || kwhHora <= 0) {
+            return mostrarError('errorElectricidad', 'resultadoElectricidad', 'Ingresá un consumo nominal mayor a 0.');
+        }
+        if (!Number.isFinite(horasDia) || horasDia <= 0 || horasDia > 24) {
+            return mostrarError('errorElectricidad', 'resultadoElectricidad', 'Las horas por día deben estar entre 0 y 24.');
+        }
+
+        const costoHora = kwhHora * precioKwh;
+        const costo12h = costoHora * 12;
+        const costo24h = costoHora * 24;
+        const kwhMes = kwhHora * horasDia * DIAS_MES;
+        const costoMes = costoHora * horasDia * DIAS_MES;
+
+        limpiarError('errorElectricidad');
+        document.getElementById('outCostoHora').textContent = formatoEuro.format(costoHora);
+        document.getElementById('outCosto12h').textContent = formatoEuro.format(costo12h);
+        document.getElementById('outCosto24h').textContent = formatoEuro.format(costo24h);
+        document.getElementById('outKwhMes').textContent = formatoKwh.format(kwhMes) + ' kWh';
+        document.getElementById('outMesSub').textContent = DIAS_MES + ' días × ' + horasDia.toString().replace('.', ',') + ' h/día';
+        document.getElementById('outCostoMes').textContent = formatoEuro.format(costoMes);
+        document.getElementById('resultadoElectricidad').hidden = false;
+    }
+</script>

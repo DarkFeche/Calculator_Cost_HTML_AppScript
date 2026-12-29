@@ -1,11 +1,16 @@
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Calculadora de Combustible')
+  return HtmlService.createTemplateFromFile('Index')
+    .evaluate()
+    .setTitle('Calculadoras de Gastos')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-// Conector futuro para API oficial de E95 simple en Portugal.
-// Devuelve null mientras la carga sea manual.
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename)
+    .getContent();
+}
+
+// Conector reservado para futura API pública de E95 en Portugal.
 function obtenerPrecioE95() {
   return null;
 }
